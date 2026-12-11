@@ -1,0 +1,9 @@
+# Real dataset (edit path). Produced by: python -m celegans_det.labelme2yolo <labelme_dir> data/celegans
+path: data/celegans
+train: images/train
+val: images/val
+test: images/test    # optional held-out slides/sessions
+names:
+  0: viable_embryo
+  1: nonviable_embryo
+  2: worm

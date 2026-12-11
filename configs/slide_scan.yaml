@@ -1,0 +1,11 @@
+# Full-plane slide scan parameters (used by nis/jobs/slide_scan_task.py and the offline nd2 path)
+scan_rect_um: {x_min: -10000, y_min: -5000, x_max: 10000, y_max: 5000}   # set from the slide / XYZ overview
+objective: "10x"
+um_per_px: 0.65          # from NIS calibration of the chosen objective+camera - VERIFY on the rig
+camera_px: [2048, 2048]
+tile_overlap: 0.15       # match the overlap set in the JOBS Large Image / point grid
+detector:
+  server_url: http://127.0.0.1:8765
+  conf: 0.30
+  tile: 1024             # SAHI slicing inside each camera tile
+dedupe: {iou: 0.4, ios: 0.7}

@@ -1,0 +1,1608 @@
+     bioRxiv preprint doi: https://doi.org/10.1101/2025.08.22.671778; this version posted August 27, 2025. The copyright holder for this preprint
+               (which was not certified by peer review) is the author/funder. All rights reserved. No reuse allowed without permission.
+
+
+
+
+ 1               From manual counting to YOLO: Using computer vision to
+
+ 2                         automate large-scale fecundity assays in C. elegans
+
+ 3           Linyao Peng1, Hongyi Shui2, Anne Janisch1, Sarah Hesse1, Victoria Feist1 and Amanda Gibson1
+
+
+ 4           1
+                 Department of Biology, University of Virginia, Charlottesville, VA, USA
+
+
+ 5           2
+                 Independent Researcher, Charlottesville, VA, USA
+
+
+ 6           Abstract
+
+ 7           1. Fecundity measurements play a crucial role in life history research, providing insights
+
+ 8                 into reproductive fitness, population dynamics, and environmental responses. In the
+
+ 9                 model nematode Caenorhabditis elegans, fecundity assays are widely used to study
+
+10                 development, aging, and genetic or environmental influences on reproduction. C. elegans
+
+11                 hermaphrodites have large numbers of offspring (>100), so manual counting of viable
+
+12                 offspring is time-consuming and susceptible to human error. Automated counting
+
+13                 methods have the potential to enhance throughput, accuracy, and precision in data
+
+14                 collection.
+
+15           2. We applied computer vision to 9,972 images of broods from individual C. elegans
+
+16                 hermaphrodites from several strains under multiple treatments to capture variation in
+
+17                 fecundity. We trained models using YOLO versions v8 to v11 (large and extra-large
+
+18                 variants) to detect and count viable offspring, then compared the model results to
+
+19                 estimates from manual counting.
+
+20           3. The best model was trained by YOLO v11-L. After fine-tuning, this model correctly
+
+21                 detected 92% of all offspring visible in the images (recall) and was correct about 94.6%
+     bioRxiv preprint doi: https://doi.org/10.1101/2025.08.22.671778; this version posted August 27, 2025. The copyright holder for this preprint
+               (which was not certified by peer review) is the author/funder. All rights reserved. No reuse allowed without permission.
+
+
+
+
+22                of the offspring it marked (precision). Manual counts differed from verified ground-truth
+
+23                counts by an average of 2.65 offspring per image, compared to 0.95 for the trained
+
+24                computer vision model. In addition, we detected significant effects of counter identity,
+
+25                experimental block, and their interaction on manual counts. Computer vision counts were
+
+26                not affected by these biases and outperformed manual counting in both speed and
+
+27                consistency.
+
+28           4. We demonstrate that computer vision can be a powerful tool for fecundity assays in C.
+
+29                elegans and provide a pipeline for applying this approach to new image sets. More
+
+30                broadly, applying computer vision to digital collections can advance ecological and
+
+31                evolutionary research by accelerating the study of fitness and life history.
+
+
+32
+
+
+33      Introduction
+
+34                Fecundity assays are a fundamental approach in ecology and evolution (Charlesworth et
+
+35      al., 2007; Flatt, 2020; Flatt & Heyland, 2011; Knight & Robertson, 1957; Stearns, 1976). They
+
+36      give us insight into reproductive output, population dynamics, and fitness (Cheever et al., 1999;
+
+37      Miller, 2019; Pincheira-Donoso & Hunt, 2017; Witthames, PR et al., 2009). They are routinely
+
+38      used to measure the sensitivity of reproductive success to environmental stressors, including
+
+39      variation in temperature, pollution, parasitism, and exposure to chemicals (Charlesworth, 2015;
+
+40      González‐Tokman et al., 2020; Mukai, 1964; Stearns, 2000).
+
+41                Fecundity assays are especially popular in research with the model nematode
+
+42      Caenorhabditis elegans. An individual’s total reproductive output can be tracked over the course
+
+43      of ~5 days and used to estimate key life history parameters (Boyd et al., 2010; Diaz & Viney,
+     bioRxiv preprint doi: https://doi.org/10.1101/2025.08.22.671778; this version posted August 27, 2025. The copyright holder for this preprint
+               (which was not certified by peer review) is the author/funder. All rights reserved. No reuse allowed without permission.
+
+
+
+
+44      2014; Galimov & Gems, 2020; Zhang et al., 2021). These studies tackle important questions on
+
+45      the impact of standing genetic variation, mutations, diet and environmental stressors promote or
+
+46      inhibit reproductive success (Davies & Hart, 2008; Prasad et al., 2011). C. elegans also serves as
+
+47      a model for investigating other life history traits that are tightly coupled to reproduction, such as
+
+48      developmental rate and lifespan (Johnson & Wood, 1982; Maklakov et al., 2017).
+
+49                Traditionally, fecundity assays in C. elegans are conducted manually using dissecting
+
+50      microscopes to count the number of viable offspring deposited by an individual hermaphrodite.
+
+51      C. elegans is highly fecund, producing 100-300 offspring quickly, within a few days (Brenner,
+
+52      1974; Byerly et al., 1976). Thus, these assays provide rich data, but they are also labor-intensive
+
+53      and prone to human error (Hussey & Barker, 1973; Seinhorst, 1986; Waliullah et al., 2020).
+
+54      These features limit the use of fecundity assays at larger scales, especially in genome-wide
+
+55      association studies and multifactorial tests of environmental stressors. Large-scale fecundity
+
+56      assays have instead been carried out using high-throughput instruments such as the COPAS
+
+57      BIOSORT large particle sorter (Andersen et al., 2015) or WormScan (Mathew et al., 2012).
+
+58      Although these approaches enable powerful large-scale analyses, such platforms impose cost and
+
+59      accessibility barriers for many laboratories.
+
+60                Computer vision may provide a cost-effective solution to C. elegans fecundity assays.
+
+61      Computer vision has already been used to quantify reproduction and morphology of various
+
+62      nematode species. Deep learning frameworks that utilized convolutional neural networks
+
+63      (CNNs) accurately identified and counted soybean cyst nematode (Heterodera glycines) eggs
+
+64      (Akintayo et al., 2018) and phenotyped beet cyst nematodes (Heterodera schachtii) (Chen et al.,
+
+65      2022). More recent efforts have applied YOLO (You Only Look Once)-based models to detect
+
+66      and classify eggs and juveniles of root knot nematode (Meloidogyne) species (Saikai et al., 2024)
+     bioRxiv preprint doi: https://doi.org/10.1101/2025.08.22.671778; this version posted August 27, 2025. The copyright holder for this preprint
+               (which was not certified by peer review) is the author/funder. All rights reserved. No reuse allowed without permission.
+
+
+
+
+67      and to develop decision-support tools for estimating population sizes of plant-parasitic
+
+68      nematodes (Pun, Neupane, Koech, et al., 2023). These advancements underscore the potential for
+
+69      computer vision technologies to revolutionize nematode quantification, providing efficient and
+
+70      reliable alternatives to manual counting.
+
+71                Computer vision models have been increasingly applied to automate counting in C.
+
+72      elegans. These models use a range of deep learning approaches, including convolutional neural
+
+73      networks (García Garví et al., 2021; White et al., 2013), YOLO versions (Akpu et al., 2025;
+
+74      Banerjee et al., 2023; Rico-Guardiola et al., 2022), Mask R-CNN (Fudickar et al., 2021; Rico-
+
+75      Guardiola et al., 2022), and vision transformers (Deserno & Bozek, 2023). They show high
+
+76      accuracy in detecting, classifying, and tracking individuals across developmental stages and
+
+77      during behavioral assays. The success of these prior models lays the groundwork for the
+
+78      application of computer vision in fecundity assays. Fecundity assays present particular
+
+79      challenges for existing computer vision models, especially when assays are conducted at scale
+
+80      using budget-friendly equipment. Images of broods may not be consistently high quality,
+
+81      offspring are rarely the same size, and they often overlap one another. Offspring are also
+
+82      typically imaged as early as possible, when they are very small, to ensure they are counted before
+
+83      dying, leaving the plate, or reproducing. Thus, we sought to develop a method for robust and
+
+84      accurate nematode counting that is compatible with variable image quality, flexible experimental
+
+85      set-ups, and mixed stage broods, including early life stages.
+
+86                To accomplish this goal, we used YOLO versions to train models to count offspring in a
+
+87      large collection of images of C. elegans broods. We found that the computer vision models
+
+88      provided fast and reliable estimates of fecundity with less bias than manual counting. Our
+
+89      method can easily be modified for use by other nematode researchers.
+     bioRxiv preprint doi: https://doi.org/10.1101/2025.08.22.671778; this version posted August 27, 2025. The copyright holder for this preprint
+               (which was not certified by peer review) is the author/funder. All rights reserved. No reuse allowed without permission.
+
+
+
+
+90      Materials and Methods
+
+91                This section describes the complete workflow for training and evaluating computer vision
+
+92      models for automatic offspring counting in C. elegans fecundity assays. We describe our low-
+
+93      cost imaging setup to generate images, and our approach for designing a custom processing
+
+94      pipeline to isolate regions of interest and standardize image format. We then detail the protocol
+
+95      for annotating images, partitioning the dataset, training models using YOLO model versions, and
+
+96      fine-tuning the top-performing model. Finally, we describe statistical analyses for assessing
+
+97      model accuracy. A schematic of the full pipeline is shown in Figure 1. High resolution example
+
+98      photos are shown in Figure S1-4.
+
+
+
+
+         Figure 1: Overview of our workflow
+      bioRxiv preprint doi: https://doi.org/10.1101/2025.08.22.671778; this version posted August 27, 2025. The copyright holder for this preprint
+                (which was not certified by peer review) is the author/funder. All rights reserved. No reuse allowed without permission.
+
+
+
+
+ 99      Image Acquisition and Dataset Preparation
+
+100      Equipment
+
+101                We built a low-cost imaging station adapted from Churgin and Fang-Yen (2015) and
+
+102      optimized for imaging fecundity plates based on Zhang et al. (2021). Imaging was performed
+
+103      using a DMK 33GP031monochrome GigE camera (The Imaging Source) with a 1/ 2.5’’ Aptina
+
+104      CMOS MT9P031 sensor (2592 X 1944 resolution). Two 1mm C/CS extension tubes (LAex5,
+
+105      LAex1) were used to adjust the optical path. Table S2 lists all the components, and Figure S5
+
+106      shows the imaging station. This simple and affordable set up provided reliable and high-
+
+107      resolution images. This imaging station can be modified to provide higher-quality images, but we
+
+108      used this basic version to evaluate the potential for computer vision to perform with images that
+
+109      are low quality and less standardized.
+
+
+110      Dataset Composition
+
+111                High-resolution images of broods were captured under controlled laboratory conditions
+
+112      with standardized lighting, positioning, and imaging parameters to ensure consistency across
+
+113      samples. Each image was assigned a unique randomized identification code to facilitate tracking
+
+114      and subsequent annotation processes. The images were of groups of viable offspring hatched and
+
+115      reared on 35 mm petri dishes containing 4 mL of Nematode Growth Medium Lite (NGM Lite)
+
+116      seeded with 20 µL of E. coli OP50. Each petri dish was imaged twice to facilitate identification
+
+117      of offspring. Offspring were produced by individual hermaphrodites from different C. elegans
+
+118      strains that were either unexposed (control) or exposed to Nematocida parisii or Nematocida
+
+119      ironsii, each at high and low spore doses. The complete dataset comprised 9,972 high-resolution
+      bioRxiv preprint doi: https://doi.org/10.1101/2025.08.22.671778; this version posted August 27, 2025. The copyright holder for this preprint
+                (which was not certified by peer review) is the author/funder. All rights reserved. No reuse allowed without permission.
+
+
+
+
+120      images acquired and stored in TIFF format. All images were hand-counted to generate manual
+
+121      count data for subsequent analyses.
+
+
+122      Image Format and Pre-processing
+
+123           We implemented a custom Python-based preprocessing pipeline to isolate the region of
+
+124      interest (ROI) containing the specimens through the following sequential steps:
+
+125           1. Circular Region Detection: The Hough Circle Transform algorithm was employed to
+
+126                detect and isolate the circular petri dish in each image, establishing the region for
+
+127                subsequent analysis.
+
+128           2. Grayscale Conversion and Smoothing: Images were converted to grayscale and
+
+129                smoothed using a 3 × 3 Gaussian blur kernel, which enhanced specimen-background
+
+130                contrast while reducing noise that could interfere with detection.
+
+131           3. ROI Extraction: A binary mask was generated to isolate the petri dish region,
+
+132                eliminating background elements that could potentially introduce false positives during
+
+133                model inference.
+
+134           4. Normalization and Standardization: The cropped images were resized to maintain
+
+135                dimensional consistency across all samples and saved in PNG format to preserve image
+
+136                quality while reducing file size.
+
+137           This pre-processing pipeline ensured that YOLO models focused on specimen-containing
+
+138      regions while eliminating potential confounding background artifacts that could compromise
+
+139      detection accuracy.
+
+140
+
+141
+      bioRxiv preprint doi: https://doi.org/10.1101/2025.08.22.671778; this version posted August 27, 2025. The copyright holder for this preprint
+                (which was not certified by peer review) is the author/funder. All rights reserved. No reuse allowed without permission.
+
+
+
+
+142      Image Annotation Protocol
+
+143                A total of 331 images were randomly selected from the complete dataset and manually
+
+144      annotated to create a “ground-truth” image set for model training. For annotation, we used
+
+145      (Roboflow, n.d.) to label all offspring in images. These ground-truth labels were manually
+
+146      created bounding boxes that designate ‘true’ nematode. Bounding boxes were carefully
+
+147      delineated around each specimen, with particular attention to overlapping specimens, which were
+
+148      individually labeled to ensure comprehensive annotation of all visible organisms. To ensure
+
+149      consistency, a single annotator applied all labels. To maintain full control over the data
+
+150      preparation process, we only used Roboflow for annotation. We performed all preprocessing and
+
+151      augmentation of images independently in Python, as described above.
+
+152                We exported the annotated dataset in PNG, a YOLO-compatible format, including both
+
+153      the image files and label files with normalized bounding box coordinates (center x, center y,
+
+154      width, height). We divided the ground-truth dataset into subsets to be used for model training
+
+155      (231 images, 70%), testing and hyperparameter optimization (50 images, 15%), and final model
+
+156      evaluation and performance assessment (50 images, 15%). To ensure balanced and unbiased
+
+157      subsets, we divided the dataset using randomized stratification, a process that preserves the
+
+158      distribution of specimen counts across subsets.
+
+159
+
+160
+
+161
+
+162
+      bioRxiv preprint doi: https://doi.org/10.1101/2025.08.22.671778; this version posted August 27, 2025. The copyright holder for this preprint
+                (which was not certified by peer review) is the author/funder. All rights reserved. No reuse allowed without permission.
+
+
+
+
+163      Model Training and Fine-tuning
+
+164      Initial YOLO Model Training
+
+165                We systematically evaluated multiple pre-trained YOLO deep learning architectures for
+
+166      nematode detection and quantification (Redmon et al., 2016). We selected YOLO frameworks for
+
+167      this purpose because they can perform object localization and classification in a single forward
+
+168      pass of the neural network, making them particularly efficient for detection tasks in high-
+
+169      throughput biological imaging applications. The implementation was based on the Ultralytics
+
+170      framework with PyTorch (Paszke et al., 2019) as the underlying deep learning library.
+
+171                We trained eight state-of-the-art large and extra-large YOLO model variants (YOLOv8-
+
+172      L/X, YOLOv9-C/E, YOLOv10-L/X, YOLOv11-L/X) under identical conditions to enable direct
+
+173      performance comparison. These models are part of the YOLO family of single-stage object
+
+174      detectors (Redmon et al., 2016), implemented through the Ultralytics framework (Jocher et al.,
+
+175      2023). Sapkota et al. (2025) provides a comprehensive review of YOLO developments through
+
+176      v11. All models were trained for 50 epochs with the following standardized hyperparameters:
+
+177      input image size of 1344 × 1344 pixels, batch size of 1, and 8 workers for data loading. The
+
+178      standard YOLO loss function, which incorporates localization, classification, and objectness
+
+179      components, was employed alongside the Adam optimizer with default YOLO hyperparameters.
+
+180      Training and evaluation of the YOLO models were conducted on a local workstation equipped
+
+181      with an NVIDIA GeForce RTX 2080 GPU (8GB VRAM) and 15.5 GB RAM. The software
+
+182      environment comprised Python 3.10.12, PyTorch 2.3.1, OpenCV, and CUDA 12.1. To enhance
+
+183      computational efficiency and training stability, batch normalization was applied to stabilize
+      bioRxiv preprint doi: https://doi.org/10.1101/2025.08.22.671778; this version posted August 27, 2025. The copyright holder for this preprint
+                (which was not certified by peer review) is the author/funder. All rights reserved. No reuse allowed without permission.
+
+
+
+
+184      gradients, and mixed precision training was enabled to accelerate computation while maintaining
+
+185      numerical precision.
+
+186
+
+
+187      Confidence Threshold Optimization Using Five-Fold Cross-Validation
+
+188                A critical parameter in object detection systems is the confidence threshold that
+
+189      determines which predictions are accepted as valid detections. For our purposes, this is the
+
+190      threshold at which an object is counted as a nematode. To systematically identify the optimal
+
+191      confidence threshold for each model, we implemented a rigorous five-fold cross-validation
+
+192      approach. The 50 images in the validation set were divided into five non-overlapping subsets,
+
+193      ensuring each fold contained images with a representative distribution of specimen counts to
+
+194      minimize bias in threshold selection. Confidence thresholds ranging from 0.01 to 1.0 were
+
+195      evaluated at fine-grained 0.01 increments. For each threshold value, the model-generated
+
+196      nematode count (cv_count) was compared against the ground truth count (gt_count). We used
+
+197      mean absolute error (MAE) as the primary optimization metric. MAE is calculated as the
+
+198      average absolute difference between predicted and ground truth counts for an image. For each
+
+199      fold in the five-fold cross-validation approach, we identified the confidence threshold that
+
+200      resulted in the minimum MAE between predicted and ground-truth counts (Figure 2). We then
+
+201      averaged these optimal thresholds across all five folds to determine a final threshold for each
+
+202      model. This approach helped lower the risk of overfitting to any single subset of the data and
+
+203      ensured that the chosen final threshold worked well across a range of image conditions (e.g.,
+
+204      varying offspring density per plate).
+      bioRxiv preprint doi: https://doi.org/10.1101/2025.08.22.671778; this version posted August 27, 2025. The copyright holder for this preprint
+                (which was not certified by peer review) is the author/funder. All rights reserved. No reuse allowed without permission.
+
+
+
+
+          Figure 2. Example chart illustrating the confidence threshold selection process (shown for fold
+
+          number 5). The green dashed line represents the mean absolute error (MAE) between manual
+
+          counts and ground truth. The blue dashed line represents the optimal MAE between computer
+
+          vision (CV) counts and ground truth. The optimal confidence threshold (yellow arrow)
+
+          corresponds to the x-value at which MAE is minimized (blue dashed line), here at 0.3.
+
+
+205
+
+
+206      Model Evaluation and Performance Metrics
+
+207           Five-fold confidence threshold optimization allowed us to identify the optimal confidence
+
+208      threshold for each of the eight models trained by the different YOLO variants. We then assessed
+
+209      the detection capabilities of each model at its optimal confidence threshold using a variety of
+
+210      performance metrics to compare computer vision counts to ground annotations. We followed
+      bioRxiv preprint doi: https://doi.org/10.1101/2025.08.22.671778; this version posted August 27, 2025. The copyright holder for this preprint
+                (which was not certified by peer review) is the author/funder. All rights reserved. No reuse allowed without permission.
+
+
+
+
+211      YOLO standard practice in selecting metrics that are relevant to our primary goal of accurate
+
+212      quantification (Redmon et al. 2016). The performance metrics included:
+
+213           •    Precision (P): The proportion of correctly detected nematodes among all detections,
+
+214                calculated as: P = TP/(TP+FP) where TP represents true positives and FP represents false
+
+215                positives. This metric quantifies the model's ability to avoid false detections.
+
+216            • Recall (R): The proportion of actual nematodes correctly detected, calculated as: R =
+
+217                TP/(TP+FN) where FN represents false negatives. This metric quantifies the model's
+
+218                ability to detect all specimens present in the image.
+
+219            • F1-score: The harmonic mean of precision (P) and recall (R), calculated as: F1 =
+
+220                2×(P×R)/(P+R). This metric summarizes the trade-off between precision and recall,
+
+221                reflecting both the proportion of nematodes correctly detected and the extent to which
+
+222                true nematodes were missed or falsely identified.
+
+223            • Mean Absolute Error (MAE): The average absolute difference between predicted and
+
+224                ground truth counts for each image. This metric directly quantifies counting accuracy.
+
+225            We used these metrics to identify the most suitable model for subsequent optimization.
+
+226
+
+
+227      YOLOv11-L Model Fine-tuning
+
+228                Based on comparison of these performance metrics, the model trained with the
+
+229      YOLOv11-L variant was selected for further optimization to enhance its overall detection
+
+230      capabilities. This step is referred to as “hyperparameterization.”
+      bioRxiv preprint doi: https://doi.org/10.1101/2025.08.22.671778; this version posted August 27, 2025. The copyright holder for this preprint
+                (which was not certified by peer review) is the author/funder. All rights reserved. No reuse allowed without permission.
+
+
+
+
+231                We selected values for key hyperparameters to fine-tune the YOLO model’s detection
+
+232      performance. These hyperparameters control the training process and were optimized to achieve
+
+233      the best balance between accuracy and computational efficiency. Table S1 presents the
+
+234      hyperparameters and their respective values evaluated during the fine-tuning process, along with
+
+235      the rationale for their selection.
+
+236                The fine-tuning procedure was conducted on the YOLOv11-L model pre-trained during
+
+237      the initial training phase. To optimize detection performance, we tested multiple experimental
+
+238      configurations, each corresponding to a different combination of hyperparameter values. For
+
+239      each configuration, the model was trained for 50 epochs with consistent settings: input image
+
+240      dimensions of 1344 × 1344 pixels, batch size of 1, and 8 workers for data loading. A five-fold
+
+241      cross-validation approach was employed for confidence threshold optimization throughout the
+
+242      fine-tuning process to ensure robustness of the results and minimize sensitivity to data
+
+243      partitioning.
+
+244
+
+
+245      Statistical Analyses
+
+246                A strength of our data set is that each computer vision count is paired with a manual
+
+247      count of the same petri dish. This set up allows us to assess the accuracy and consistency of
+
+248      computer vision-based counts versus manual counts. Manual counts were conducted by three
+
+249      trained human counters. The computer vision counts were sourced from the fine-tuned Yolo v11-
+
+250      L model applied to each image. Each petri dish was imaged twice, so both images were analyzed
+
+251      by the model, and we used the rounded-up average of the two counts as the final value for
+
+252      analysis. Statistical analyses were performed in R (version 4.4.3) (R Core Team).
+      bioRxiv preprint doi: https://doi.org/10.1101/2025.08.22.671778; this version posted August 27, 2025. The copyright holder for this preprint
+                (which was not certified by peer review) is the author/funder. All rights reserved. No reuse allowed without permission.
+
+
+
+
+253                To assess the agreement between manual counts and computer vision counts, we
+
+254      calculated the correlation between the two sets of values using a simple linear regression. We
+
+255      further compared agreement and evaluated bias using a Bland-Altman analysis. For each image,
+
+256      we plotted the difference between the manual and computer vision counts against the average of
+
+257      the two methods. We then calculated the mean difference (bias) and the 95% limits of agreement,
+
+258      defined as the mean difference ± 1.96 times the standard deviation of the differences. This plot
+
+259      allowed us to visualize both the typical discrepancy between methods and the range within which
+
+260      most count differences fall.
+
+261                Computer vision counts may be more accurate than manual counts, but perhaps equally
+
+262      important is their potential to be more consistent than manual counts. Consistency may
+
+263      especially be an issue for large assays with many images, such that manual counts must be
+
+264      conducted by multiple people or by a single person over multiple sessions. To assess consistency
+
+265      in our manual counts, we determined if mean bias differed significantly between counters, and
+
+266      whether the bias among counters was inconsistent (i.e., changed across blocks). We performed a
+
+267      two-way ANOVA with bias as the response variable and block, human counter, and their
+
+268      interaction as the predictors.
+
+269
+
+
+270      Results
+
+271                We first evaluated the performance of multiple YOLO variants to identify a suitable base
+
+272      model. We selected YOLOv11-L as the optimal variant and fine-tuned hyperparameters to
+
+273      improve performance. Finally, we compared computer vision counts to manual counts, revealing
+
+274      counter-specific and block-specific biases in manual counts.
+      bioRxiv preprint doi: https://doi.org/10.1101/2025.08.22.671778; this version posted August 27, 2025. The copyright holder for this preprint
+                (which was not certified by peer review) is the author/funder. All rights reserved. No reuse allowed without permission.
+
+
+
+
+275      Initial YOLO Model Evaluation
+
+276                We compared YOLO variants using precision, recall, F1-scores, and mean absolute error
+
+277      (MAE). The performance metrics for all evaluated YOLO variants are presented in Table 1. An
+
+278      example of standard output performance results from the YOLO model is shown in Figure S6.
+
+279      Among the eight models initially evaluated, YOLOv11-L demonstrated consistently strong
+
+280      performance across metrics, ranking in the top three across all metrics. Notably both precision
+
+281      (0.924) and recall (0.890) were high, resulting in a strong F1-score (0.907) and low MAE (1.17).
+
+282      For our purposes, both over- and under-counting are problematic, so it is critical to achieve a
+
+283      balance between precision, which minimizes false positives, and recall, which minimizes false
+
+284      negatives.
+
+285                Other models performed well in some metrics, but not all. For example, YOLOv8-L
+
+286      achieved high recall (0.902) and the best MAE (1.13), but its precision (0.901) was substantially
+
+287      lower than YOLOv11-L. Similarly, YOLOv9-E achieved better recall (0.908) and a slightly
+
+288      better F1-score (0.910), but its precision (0.913) and MAE (1.20) were substantially lower.
+
+289                We found that the larger variants of YOLO ((i.e., the high-capacity “X” models with
+
+290      more layers and parameters) did not consistently outperform their lighter (“L”) counterparts
+
+291      despite their increased capacity. For instance, YOLOv11-X performed worse than YOLOv11-L
+
+292      across all metrics. This result aligns with previous findings: newer or larger YOLO models do
+
+293      not always surpass older versions in real-world tasks (Jiang & Zhong, 2025), and optimizations
+
+294      often yield larger gains than scaling model size alone (Ali, Bhowmik & Nicol,.2023).
+
+295
+      bioRxiv preprint doi: https://doi.org/10.1101/2025.08.22.671778; this version posted August 27, 2025. The copyright holder for this preprint
+                (which was not certified by peer review) is the author/funder. All rights reserved. No reuse allowed without permission.
+
+
+
+
+          Table 1: Performance metrics for trained models for each YOLO variant, as well as the fine-
+
+          tuned YOLOv11-L model. Subscripts indicate the three top scores for each performance metric
+
+          among the initial models. The fine-tuned model outperforms all initial models.
+
+
+                                             Optimal Confidence
+                       Model                                                    Precision         Recall F1-score MAE
+                                                    Threshold
+
+                   YOLOv8-L                             0.254                      0.901           0.9022      0.901        1.131
+
+                   YOLOv8-X                             0.298                      0.922           0.879       0.900         1.31
+
+                   YOLOv9-C                             0.270                     0.9251           0.883       0.9043        1.32
+
+                   YOLOv9-E                             0.310                      0.913           0.9081 0.9101            1.203
+
+                  YOLOv10-L                             0.234                     0.9233           0.838       0.878         1.76
+
+                  YOLOv10-X                             0.210                      0.919           0.886       0.902         1.31
+
+                  YOLOv11-L                             0.294                     0.9242           0.8903 0.9072            1.172
+
+                  YOLOv11-X                             0.326                      0.879           0.861       0.870         1.74
+
+           YOLOv11-L-finetuned                          0.236                      0.946           0.920       0.933         0.95
+
+296
+
+
+297      Fine-tuning
+
+298                After identifying YOLOv11-L as the most promising variant, we conducted systematic
+
+299      hyperparameter optimization to further enhance its detection capabilities. We tested 192 distinct
+
+300      hyperparameter combinations (2 optimizers × 4 IoU thresholds × 4 HSV_V values × 4 scale
+
+301      factors × 4 perspective coefficients × 4 mosaic probabilities) using the same five-fold cross-
+
+302      validation protocol employed during the initial model assessment (Table S1).
+      bioRxiv preprint doi: https://doi.org/10.1101/2025.08.22.671778; this version posted August 27, 2025. The copyright holder for this preprint
+                (which was not certified by peer review) is the author/funder. All rights reserved. No reuse allowed without permission.
+
+
+
+
+303                We identified the optimal configuration to be: SGD (stochastic gradient descent)
+
+304      optimizer with IoU=0.4, HSV_V=0.5, scale=0.2, perspective=0.001, and mosaic=0.3. This fine-
+
+305      tuned YOLOv11-L model demonstrated substantial improvements across all metrics (Table 1).
+
+306      Precision, recall, and F1-score each increased by 2–3%, indicating fewer false positives and
+
+307      fewer missed nematodes. MAE also decreased substantially, from 1.17 to 0.95, reflecting an
+
+308      increase in overall counting accuracy. The optimized confidence threshold for the fine-tuned
+
+309      model (0.236) was lower than that of the base YOLOv11-L model (0.294), suggesting that the
+
+310      improved feature representation enabled more reliable detections at lower confidence scores.
+
+311      This threshold reduction, combined with improved precision and recall, suggests that the fine-
+
+312      tuned model more effectively distinguishes true nematodes from background elements.
+
+313
+
+
+314      Comparison of computer vision and manual counts
+
+315                In the validation set of annotated images (N=100), manual counts and computer vision
+
+316      counts showed similar deviations from ground truth counts (Figure 3). The mean absolute error
+
+317      (MAE) for manual counts was 2.65 nematodes per image, compared to 0.95 nematodes per
+
+318      image for the fine-tuned YOLOv11-L predictions. While manual counts exhibited a wider range
+
+319      of both over- and undercounting, the overall average error did not differ significantly between
+
+320      the two methods in this dataset (two-sided t-test: test-stat; df= 0, p=0.14).
+      bioRxiv preprint doi: https://doi.org/10.1101/2025.08.22.671778; this version posted August 27, 2025. The copyright holder for this preprint
+                (which was not certified by peer review) is the author/funder. All rights reserved. No reuse allowed without permission.
+
+
+
+
+          Figure 3. Differences from ground truth counts (GT) for computer vision (CV) and manual
+
+          counts in the evualuation set of annotated images. Computer vision counts reflect the fine-
+
+          tuned YOLOv11-L model predictions. Each point represents one image; boxes show
+
+          interquartile ranges. The dashed line at zero indicates perfect agreement with the ground truth
+
+          count of an image.
+
+321
+
+322                Consistent with this finding, the fine-tuned YOLOv11-L counts showed a strong linear
+
+323      relationship with manual counts (linear regression: R² = 0.93; Figure 4A), indicating high
+
+324      consistency between the two methods across the range of observed values. Bland-Altman
+
+325      analysis revealed a mean difference of 0.32 nematodes between manual and computer vision
+
+326      counts, suggesting minimal systematic bias (Figure 4B). The 95% limits of agreement ranged
+
+327      from −15.36 to 16.00, indicating variability in the differences between methods. Notably, at
+      bioRxiv preprint doi: https://doi.org/10.1101/2025.08.22.671778; this version posted August 27, 2025. The copyright holder for this preprint
+                (which was not certified by peer review) is the author/funder. All rights reserved. No reuse allowed without permission.
+
+
+
+
+328      higher count values, many points fell outside the agreement bounds, although these cases
+
+329      represented a relatively small proportion of the dataset. We examined the 84 images with count
+
+330      discrepancies greater than 21 between manual and computer vision estimates. In 61 cases, the
+
+331      CV counts were more accurate than the manual counts. The remaining 23 images were
+
+332      compromised by either mixed generations of nematodes or poor photo quality.
+
+333
+
+
+
+
+          Figure 4. Comparison of manual and computer vision counts. (A) Correlation of computer
+
+          vision counts and manual counts. Each point represents a single image, and the blue line shows
+
+          the best-fit linear regression. (B) Bland-Altman plot showing agreement between manual and
+
+          computer vision counts. Each point represents the difference between a manual count and a
+
+          computer vision count, plotted against their average. The solid red line indicates the mean
+
+          difference, and the dashed blue lines represent the 95% limits of agreement.
+
+334
+
+335
+      bioRxiv preprint doi: https://doi.org/10.1101/2025.08.22.671778; this version posted August 27, 2025. The copyright holder for this preprint
+                (which was not certified by peer review) is the author/funder. All rights reserved. No reuse allowed without permission.
+
+
+
+
+          Figure 5. Bias between computer vision and manual nematode counts as a function of counter
+
+          and block. (A) Counter bias: The difference between manual and computer vision (CV) counts
+
+          for each human counter, with letters indicating Tukey HSD post hoc comparisons among
+
+          counters. Each point represents a single image, and the dashed red line at zero denotes perfect
+
+          agreement between methods. (B) Bias across experimental blocks, showing individual data
+
+          points and mean trends for each counter.
+
+336                We observed significant effects of counter identity, experimental block, and their
+
+337      interaction on the bias between manual and computer vision counts (Figure 5). A two-way
+
+338      ANOVA revealed main effects of Counter (F(2, 5013) = 14.83, p = 3.78 × 10⁻⁷) and Block (F(5,
+
+339      5013) = 15.82, p = 1.72 × 10⁻¹⁵), as well as a highly significant Counter × Block interaction
+
+340      (F(10, 5013) = 11.83, p = 2.03 × 10⁻²⁰). Post hoc comparisons showed that Counter #1
+
+341      consistently overcounted by an average of 2.09 nematodes per image (95% CI: [1.62, 2.56], p <
+
+342      0.001), whereas Counters #2 and #3 undercounted by −0.37 and −0.67 nematodes per image,
+
+343      respectively (p < 0.05 for both) (Figure 5A). The interaction effect indicates that these patterns of
+
+344      counter bias varied across blocks, which were counted in different weeks over a six-month
+      bioRxiv preprint doi: https://doi.org/10.1101/2025.08.22.671778; this version posted August 27, 2025. The copyright holder for this preprint
+                (which was not certified by peer review) is the author/funder. All rights reserved. No reuse allowed without permission.
+
+
+
+
+345      period (Figure 5B). Together, these results demonstrate that YOLOv11-L-derived counts closely
+
+346      matched to manual counts while offering improved consistency.
+
+347
+
+
+348      Discussion
+
+349                In this study, we developed a computer vision pipeline based on the YOLOv11-L deep
+
+350      learning model to count viable offspring in Caenorhabditis elegans fecundity assays. Our
+
+351      approach represents a significant innovation by applying object detection to whole-plate images
+
+352      captured using a cheap and user-friendly camera setup. Our model was evaluated against a large,
+
+353      manually curated dataset, enabling a more rigorous comparison to traditional human assessment.
+
+354      We found that our computer vision model performed substantially better than manual counting.
+
+355      Advancing life history study in C. elegans using computer vision
+
+356                The most evident advantage of our computer vision model is speed. With the
+
+357      development of machine learning models, computer vision–based object counting has become a
+
+358      powerful approach that dramatically accelerates large-scale assays (Babu et al., 2023; Kataras et
+
+359      al., 2023; McGuire et al., 2021; Vieira et al., 2025; Xu et al., 2023). In our project, manual
+
+360      counting of offspring was conducted incrementally over approximately six months, with each
+
+361      experimental block annotated in separate weeks. In contrast, computer vision-based counting
+
+362      was completed within a few days, including preprocessing, model inference, and post-
+
+363      processing. This dramatic difference highlights the value of automated approaches for high-
+
+364      throughput quantification. The framework is simple to train and use, and we provide full
+
+365      documentation and guidelines for adapting the approach to other systems here:
+
+366      https://github.com/Coevolving-Lab/nematode-fecundity-computer-vision-counting.
+      bioRxiv preprint doi: https://doi.org/10.1101/2025.08.22.671778; this version posted August 27, 2025. The copyright holder for this preprint
+                (which was not certified by peer review) is the author/funder. All rights reserved. No reuse allowed without permission.
+
+
+
+
+367                We also found that the YOLOv11-L model performs well. It achieved high precision and
+
+368      recall across a wide range of photos. Moreover, computer vision approaches are consistent within
+
+369      and between projects. In our analysis, computer vision counts avoided the variation that arose
+
+370      among multiple human counters. Large datasets typically require multiple counters, and variation
+
+371      among counters can be especially hard to account for if individual counters subtly modify their
+
+372      approach over time. Our computer vision approach thus has the potential to increase throughput
+
+373      and standardize data collection, improving the efficiency and quality of C. elegans fecundity
+
+374      measurements. Beyond our immediate experimental system, the architecture and methodology
+
+375      are generalizable, offering potential for automated quantification of other microscopic organisms
+
+376      or phenotypic traits in biological imaging datasets.
+
+377      Limitations in Current C. elegans Life History Research
+
+378                Early computational efforts with C. elegans largely focused on resolving clusters of
+
+379      overlapping nematodes using model-search algorithms (Raviv et al., 2010; Wählby et al., 2010,
+
+380      2012). With advances in deep learning, particularly convolutional neural networks (CNNs), more
+
+381      recent pipelines have begun incorporating these architectures into nematode detection tasks.
+
+382      Among these, the YOLO family of models has gained prominence for its speed and accuracy in
+
+383      object detection since its introduction in 2015 (Matsuzaka & Yashiro, 2023; Zhao et al., 2019).
+
+384      Thus far, applications of YOLO in C. elegans research have primarily focused on behavioral and
+
+385      locomotion analyses (Banerjee et al., 2023; B. Dong & Chen, 2025; Mori et al., 2022), rather
+
+386      than quantification in static images. In contrast, object detection models such as YOLO have
+
+387      been widely used in studies of plant-parasitic nematodes, particularly root-knot and cyst
+
+388      nematodes. These models enable automated classification and quantification of nematodes for
+
+389      use in field diagnostics and agricultural management (Pun, Neupane, & Koech, 2023) . This
+      bioRxiv preprint doi: https://doi.org/10.1101/2025.08.22.671778; this version posted August 27, 2025. The copyright holder for this preprint
+                (which was not certified by peer review) is the author/funder. All rights reserved. No reuse allowed without permission.
+
+
+
+
+390      difference in the application of computer vision among nematode models likely reflects research
+
+391      priorities: in agricultural systems, numbers and life history traits of pests directly impact crop
+
+392      yield, driving demand for high-throughput quantification tools.
+
+393                Broader application of computer vision in life history assays would advance C. elegans as
+
+394      a system for addressing key ecological and evolutionary questions. Our dataset pushed the model
+
+395      to perform under realistic and variable biological settings, thereby supporting its application in
+
+396      life history experiments. Our images varied in offspring number, object clustering, and
+
+397      background noise. Offspring counts ranged from dozens to hundreds, with overlapping bodies
+
+398      and subtle morphological variation. Our success given this wide range of image conditions
+
+399      highlights the flexibility of YOLOv11-L to operate in diverse and noisy environments. As such,
+
+400      we hope our pipeline not only bridges a methodological gap but also catalyzes broader adoption
+
+401      of computer vision in C. elegans reproductive biology.
+
+402      Challenges and Future Opportunities
+
+403                While our model showed strong performance, several challenges remain. First, the
+
+404      resolution and quality of images imposed upper limits on detection accuracy. Some photos in our
+
+405      dataset were downsampled due to file size constraints, reducing the model’s ability to resolve
+
+406      tightly clustered or low-contrast individuals. Similar effects of image resolution on object
+
+407      detection performance have been reported in other contexts (Hao et al., 2023). Future work could
+
+408      address this by integrating higher-resolution cameras, refining imaging pipelines, or applying
+
+409      super-resolution techniques during preprocessing. These approaches has been shown to enhance
+
+410      small object detection in computer vision tasks (Ardohain & Fei, 2025; C. Dong et al., 2015;
+
+411      Yang et al., 2019). However, we used this low-cost imaging setup to reduce barriers to large-
+      bioRxiv preprint doi: https://doi.org/10.1101/2025.08.22.671778; this version posted August 27, 2025. The copyright holder for this preprint
+                (which was not certified by peer review) is the author/funder. All rights reserved. No reuse allowed without permission.
+
+
+
+
+412      scale fecundity assays, and our model achieved high accuracy nonetheless, demonstrating the
+
+413      practical viability of this approach.
+
+414                Second, improving accessibility was one of our key goals. One distinct advantage of our
+
+415      approach is its ability to run on a standard desktop workstation, avoiding the need for high-end
+
+416      computational resources. This contrasts with many large-scale object detection applications,
+
+417      which typically rely on commercial servers or cloud platforms to handle training and inference at
+
+418      scale (Shankar et al., 2020; Tuli et al., 2019; Yaseen et al., 2018). By eliminating this barrier, our
+
+419      method is more practical for widespread use in academic laboratories with limited infrastructure.
+
+420      To further enhance accessibility, we envision packaging the model into a user-friendly graphical
+
+421      user interface (GUI), enabling researchers without coding experience to upload images, perform
+
+422      automated analyses, and export fecundity estimates. Such a tool would significantly lower the
+
+423      barrier to application, particularly in life history and evolutionary biology studies using C.
+
+424      elegans.
+
+425      Conclusion
+
+426                Together, our results demonstrate the feasibility and value of automated object detection
+
+427      in quantifying reproductive output in C. elegans. By combining deep learning with high-
+
+428      resolution life history data, we present a scalable and accurate alternative to manual counting.
+
+429      This work lays the groundwork for future integration of computer vision into fecundity assays
+
+430      and opens the door to more standardized and comprehensive analyses of life history traits across
+
+431      experimental systems.
+
+432
+
+433
+      bioRxiv preprint doi: https://doi.org/10.1101/2025.08.22.671778; this version posted August 27, 2025. The copyright holder for this preprint
+                (which was not certified by peer review) is the author/funder. All rights reserved. No reuse allowed without permission.
+
+
+
+
+434      Acknowledgements
+
+435                This study was funded by the US National Institutes of Health MIRA Award to Amanda
+
+436      K. Gibson (5R35GM137975). The authors thank Erik Andersen (Johns Hopkins University,
+
+437      Department of Biology) for assistance with the camera setup, and all members of the Gibson Lab
+
+438      for their helpful feedback. We are also grateful to Keric Lamb (University of Virginia,
+
+439      Department of Biology) for recommending the statistical analysis used to compare the two
+
+440      counting methods.
+
+441
+
+
+442      Data Availability Statement
+
+443                Components of the camera imaging station setup are in Table S2. The data that supports
+
+444      the findings of this study are available within the article and its Supplementary files. The entire
+
+445      pipeline of the computer vision model is available at the GitHub repository
+
+446      https://github.com/Coevolving-Lab/nematode-fecundity-computer-vision-counting.
+
+
+447
+
+
+448      References
+
+449      Akintayo, A., Tylka, G. L., Singh, A. K., Ganapathysubramanian, B., Singh, A., & Sarkar, S.
+
+450                (2018). A deep learning framework to discern and count microscopic nematode eggs.
+
+451                Scientific Reports, 8(1), 9145. https://doi.org/10.1038/s41598-018-27272-w
+
+452      Akpu, C. H., Wei, H., & Hong, X. (2025). Deep Learning in Automated Worm Identification and
+
+453                Tracking for C. Elegan Mating Behavior Analysis. In: Antonacopoulos, A., Chaudhuri,
+
+454                S., Chellappa, R., Liu, CL., Bhattacharya, S., Pal, U. (eds) Pattern Recognition. ICPR
+      bioRxiv preprint doi: https://doi.org/10.1101/2025.08.22.671778; this version posted August 27, 2025. The copyright holder for this preprint
+                (which was not certified by peer review) is the author/funder. All rights reserved. No reuse allowed without permission.
+
+
+
+
+455                2024. Lecture Notes in Computer Science, vol 15303. Springer, Cham.
+
+456                https://doi.org/10.1007/978-3-031-78122-3_8
+
+457      Andersen, E. C., Shimko, T. C., Crissman, J. R., Ghosh, R., Bloom, J. S., Seidel, H. S., Gerke, J.
+
+458                P., & Kruglyak, L. (2015). A powerful new quantitative genetics platform, combining
+
+459                Caenorhabditis elegans high-throughput fitness assays with a large collection of
+
+460                recombinant strains. G3 Genes|Genomes|Genetics, 5(5), 911–920.
+
+461                https://doi.org/10.1534/g3.115.017178
+
+462      Ardohain, C., & Fei, S. (2025). The impacts of training data spatial resolution on deep learning
+
+463                in remote sensing. Science of Remote Sensing, 11, 100185.
+
+464                https://doi.org/10.1016/j.srs.2024.100185
+
+465      Babu, K. M., Bentall, D., Ashton, D. T., Puklowski, M., Fantham, W., Lin, H. T., Tuckey, N. P.
+
+466                L., Wellenreuther, M., & Jesson, L. K. (2023). Computer vision in aquaculture: A case
+
+467                study of juvenile fish counting. Journal of the Royal Society of New Zealand, 53(1), 52–
+
+468                68. https://doi.org/10.1080/03036758.2022.2101484
+
+469      Banerjee, S. C., Khan, K. A., & Sharma, R. (2023). Deep-worm-tracker: Deep learning methods
+
+470                for accurate detection and tracking for behavioral studies in C. elegans. Applied Animal
+
+471                Behaviour Science, 266, 106024. https://doi.org/10.1016/j.applanim.2023.106024
+
+472      Boyd, W. A., McBride, S. J., Rice, J. R., Snyder, D. W., & Freedman, J. H. (2010). A high-
+
+473                throughput method for assessing chemical toxicity using a Caenorhabditis elegans
+
+474                reproduction assay. Toxicology and Applied Pharmacology, 245(2), 153–159.
+
+475                https://doi.org/10.1016/j.taap.2010.02.014
+
+476      Brenner, S. (1974). The genetics of Caenorhabditis elegans. Genetics, 77(1), 71–94.
+
+477                https://doi.org/10.1093/genetics/77.1.71
+      bioRxiv preprint doi: https://doi.org/10.1101/2025.08.22.671778; this version posted August 27, 2025. The copyright holder for this preprint
+                (which was not certified by peer review) is the author/funder. All rights reserved. No reuse allowed without permission.
+
+
+
+
+478      Byerly, L., Cassada, R. C., & Russell, R. L. (1976). The life cycle of the nematode
+
+479                Caenorhabditis elegans. Developmental Biology, 51(1), 23–33.
+
+480                https://doi.org/10.1016/0012-1606(76)90119-6
+
+481      Charlesworth, B. (2015). Causes of natural variation in fitness: Evidence from studies of
+
+482                Drosophila populations. Proceedings of the National Academy of Sciences, 112(6), 1662–
+
+483                1669. https://doi.org/10.1073/pnas.1423275112
+
+484      Charlesworth, B., Miyo, T., & Borthwick, H. (2007). Selection responses of means and
+
+485                inbreeding depression for female fecundity in Drosophila melanogaster suggest
+
+486                contributions from intermediate-frequency alleles to quantitative trait variation. Genetical
+
+487                Research, 89(2), 85–91. https://doi.org/10.1017/S001667230700866X
+
+488      Cheever, A. W., Poindexter, R. W., & Wynn, T. A. (1999). Egg laying is delayed but worm
+
+489                fecundity is normal in SCID mice infected with Schistosoma japonicum and S. mansoni
+
+490                with or without recombinant tumor necrosis factor alpha treatment. Infection and
+
+491                Immunity, 67(5), 2201–2208. https://doi.org/10.1128/IAI.67.5.2201-2208.1999
+
+492      Chen, L., Daub, M., Luigs, H.-G., Jansen, M., Strauch, M., & Merhof, D. (2022). High-
+
+493                throughput phenotyping of nematode cysts. Frontiers in Plant Science, 13, 965254.
+
+494                https://doi.org/10.3389/fpls.2022.965254
+
+495      Churgin, M. A., & Fang-Yen, C. (2015). An imaging system for C. elegans behavior. In D. Biron
+
+496                & G. Haspel (Eds.), C. elegans (Vol. 1327, pp. 199–207). Humana Press.
+
+497                https://doi.org/10.1007/978-1-4939-2842-2_14
+
+498      Davies, K. G., & Hart, J. E. (2008). Fecundity and lifespan manipulations in Caenorhabditis
+
+499                elegans using exogenous peptides. Nematology, 10(1), 103–112.
+
+500                https://doi.org/10.1163/156854108783360221
+      bioRxiv preprint doi: https://doi.org/10.1101/2025.08.22.671778; this version posted August 27, 2025. The copyright holder for this preprint
+                (which was not certified by peer review) is the author/funder. All rights reserved. No reuse allowed without permission.
+
+
+
+
+501      Deserno, M., & Bozek, K. (2023). WormSwin: Instance segmentation of C. elegans using vision
+
+502                transformer. Scientific Reports, 13(1), 11021.
+
+503                 https://doi.org/10.1038/s41598-023-38213-7
+
+504      Diaz, S. A., & Viney, M. (2014). Genotypic‐specific variance in Caenorhabditis elegans lifetime
+
+505                fecundity. Ecology and Evolution, 4(11), 2058–2069. https://doi.org/10.1002/ece3.1057
+
+506      Dong, B., & Chen, W. (2025). A high precision method of segmenting complex postures in
+
+507                Caenorhabditis elegans and deep phenotyping to analyze lifespan. Scientific Reports,
+
+508                15(1), 8870. https://doi.org/10.1038/s41598-025-93533-0
+
+509      Dong, C., Loy, C. C., He, K., & Tang, X. (2015). Image super-resolution using deep
+
+510                convolutional networks (No. arXiv:1501.00092). arXiv.
+
+511                https://doi.org/10.48550/arXiv.1501.00092
+
+512      Flatt, T. (2020). Life-history evolution and the genetics of fitness components in Drosophila
+
+513                melanogaster. Genetics, 214(1), 3–48. https://doi.org/10.1534/genetics.119.300160
+
+514      Flatt, T., & Heyland, A. (Eds.). (2011). Mechanisms of life history evolution: The genetics and
+
+515                physiology of life history traits and trade-offs. Oxford University Press.
+
+516                https://doi.org/10.1093/acprof:oso/9780199568765.001.0001
+
+517      Fudickar, S., Nustede, E. J., Dreyer, E., & Bornhorst, J. (2021). Mask R-CNN based C. elegans
+
+518                detection with a DIY microscope. Biosensors, 11(8), 257.
+
+519                https://doi.org/10.3390/bios11080257
+
+520      Galimov, E. R., & Gems, D. (2020). Shorter life and reduced fecundity can increase colony
+
+521                fitness in virtual Caenorhabditis elegans. Aging Cell, 19(5), e13141.
+
+522                https://doi.org/10.1111/acel.13141
+      bioRxiv preprint doi: https://doi.org/10.1101/2025.08.22.671778; this version posted August 27, 2025. The copyright holder for this preprint
+                (which was not certified by peer review) is the author/funder. All rights reserved. No reuse allowed without permission.
+
+
+
+
+523      García Garví, A., Puchalt, J. C., Layana Castro, P. E., Navarro Moya, F., & Sánchez-Salmerón,
+
+524                A.-J. (2021). Towards lifespan automation for Caenorhabditis elegans based on deep
+
+525                learning: Analysing convolutional and recurrent neural networks for dead or live
+
+526                classification. Sensors, 21(14), 4943. https://doi.org/10.3390/s21144943
+
+527      González‐Tokman, D., Córdoba‐Aguilar, A., Dáttilo, W., Lira‐Noriega, A., Sánchez‐Guillén, R.
+
+528                A., & Villalobos, F. (2020). Insect responses to heat: Physiological mechanisms,
+
+529                evolution and ecological implications in a warming world. Biological Reviews, 95(3),
+
+530                802–821. https://doi.org/10.1111/brv.12588
+
+531      Hao, Y., Pei, H., Lyu, Y., Yuan, Z., Rizzo, J.-R., Wang, Y., & Fang, Y. (2023). Understanding the
+
+532                impact of image quality and distance of objects to object detection performance. 2023
+
+533                IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS), 11436–
+
+534                11442. https://doi.org/10.1109/IROS55552.2023.10342139
+
+535      Hussey, R. S., & Barker, K. R. (1973). A comparison of methods of collecting inocula of
+
+536                Meloidogyne spp., including a new technique. Plant Disease Reporter, 57(12), 1025–
+
+537                1028.
+
+538      Jocher, G., Qiu, J., & Chaurasia, A. (2023). Ultralytics YOLO (Version 8.0.0) [Computer
+
+539                software]. Ultralytics. https://github.com/ultralytics/ultralytics
+
+540      Johnson, T. E., & Wood, W. B. (1982). Genetic analysis of life-span in Caenorhabditis elegans.
+
+541                Proceedings of the National Academy of Sciences, 79(21), 6603–6607.
+
+542                https://doi.org/10.1073/pnas.79.21.6603
+
+543      Kataras, T. J., Jang, T. J., Koury, J., Singh, H., Fok, D., & Kaul, M. (2023). ACCT is a fast and
+
+544                accessible automatic cell counting tool using machine learning for 2D image
+
+545                segmentation. Scientific Reports, 13(1), 8213.
+      bioRxiv preprint doi: https://doi.org/10.1101/2025.08.22.671778; this version posted August 27, 2025. The copyright holder for this preprint
+                (which was not certified by peer review) is the author/funder. All rights reserved. No reuse allowed without permission.
+
+
+
+
+546                https://doi.org/10.1038/s41598-023-34943-w
+
+547      Knight, G. R., & Robertson, A. (1957). Fitness as a measurable character in Drosophila.
+
+548                Genetics, 42(4), 524–530. https://doi.org/10.1093/genetics/42.4.524
+
+549      Maklakov, A. A., Carlsson, H., Denbaum, P., Lind, M. I., Mautz, B., Hinas, A., & Immler, S.
+
+550                (2017). Antagonistically pleiotropic allele increases lifespan and late-life reproduction at
+
+551                the cost of early-life reproduction and individual fitness. Proceedings of the Royal Society
+
+552                B: Biological Sciences, 284(1856), 20170376. https://doi.org/10.1098/rspb.2017.0376
+
+553      Mathew, M. D., Mathew, N. D., & Ebert, P. R. (2012). WormScan: A technique for high-
+
+554                throughput phenotypic analysis of Caenorhabditis elegans. PLoS ONE, 7(3), e33483.
+
+555                https://doi.org/10.1371/journal.pone.0033483
+
+556      Matsuzaka, Y., & Yashiro, R. (2023). AI-based computer vision techniques and expert systems.
+
+557                AI, 4(1), 289–302. https://doi.org/10.3390/ai4010013
+
+558      McGuire, M., Soman, C., Diers, B., & Chowdhary, G. (2021). High throughput soybean pod-
+
+559                counting with in-field robotic data collection and machine-vision based data analysis (No.
+
+560                arXiv:2105.10568). arXiv. https://doi.org/10.48550/arXiv.2105.10568
+
+561      Miller, Z. (2019). Digest: Does sexual conflict complicate a trade‐off between fecundity and
+
+562                survival?. Evolution, 73(11), 2347–2348. https://doi.org/10.1111/evo.13855
+
+563      Mori, S., Tachibana, Y., Suzuki, M., & Harada, Y. (2022). Automatic worm detection to solve
+
+564                overlapping problems using a convolutional neural network. Scientific Reports, 12(1),
+
+565                8521. https://doi.org/10.1038/s41598-022-12576-9
+
+566      Mukai, T. (1964). The Genetic Structure of Natural Populations of Drosophila Melanogaster. I.
+
+567                Spontaneous Mutation Rate of Polygenes Controlling Viability. Genetics, 50(1), 1–19.
+
+568                https://doi.org/10.1093/genetics/50.1.1
+      bioRxiv preprint doi: https://doi.org/10.1101/2025.08.22.671778; this version posted August 27, 2025. The copyright holder for this preprint
+                (which was not certified by peer review) is the author/funder. All rights reserved. No reuse allowed without permission.
+
+
+
+
+569      Paszke, A., Gross, S., Massa, F., Lerer, A., Bradbury, J., Chanan, G., Killeen, T., Lin, Z.,
+
+570                Gimelshein, N., Antiga, L., Desmaison, A., Köpf, A., Yang, E., DeVito, Z., Raison, M.,
+
+571                Tejani, A., Chilamkurthy, S., Steiner, B., Fang, L., … Chintala, S. (2019). PyTorch: An
+
+572                imperative style, high-performance deep learning library (No. arXiv:1912.01703). arXiv.
+
+573                https://doi.org/10.48550/arXiv.1912.01703
+
+574      Pincheira-Donoso, D., & Hunt, J. (2017). Fecundity selection theory: Concepts and evidence:
+
+575                Fecundity selection. Biological Reviews, 92(1), 341–356.
+
+576                https://doi.org/10.1111/brv.12232
+
+577      Prasad, A., Croydon-Sugarman, M. J. F., Murray, R. L., & Cutter, A. D. (2011). Temperature-
+
+578                dependent fecundity associates with latitude in Caenorhabditis briggsae. Evolution,
+
+579                65(1), 52–63. https://doi.org/10.1111/j.1558-5646.2010.01110.x
+
+580      Pun, T. B., Neupane, A., & Koech, R. (2023). A Deep Learning-based decision support tool for
+
+581                plant-parasitic nematode management. Journal of Imaging, 9(11), 240.
+
+582                https://doi.org/10.3390/jimaging9110240
+
+583      Pun, T. B., Neupane, A., Koech, R., & Walsh, K. (2023). Detection and counting of root-knot
+
+584                nematodes using YOLO models with mosaic augmentation. Biosensors and
+
+585                Bioelectronics: X, 15, 100407. https://doi.org/10.1016/j.biosx.2023.100407
+
+586      Raviv, T. R., Ljosa, V., Conery, A. L., Ausubel, F. M., Carpenter, A. E., Golland, P., & Wählby, C.
+
+587                (2010). Morphology-guided graph search for untangling objects: C. elegans analysis. In
+
+588                T. Jiang, N. Navab, J. P. W. Pluim, & M. A. Viergever (Eds.), Medical Image Computing
+
+589                and Computer-Assisted Intervention – MICCAI 2010 (pp. 634–641). Springer.
+
+590                https://doi.org/10.1007/978-3-642-15711-0_79
+      bioRxiv preprint doi: https://doi.org/10.1101/2025.08.22.671778; this version posted August 27, 2025. The copyright holder for this preprint
+                (which was not certified by peer review) is the author/funder. All rights reserved. No reuse allowed without permission.
+
+
+
+
+591      Redmon, J., Divvala, S., Girshick, R., & Farhadi, A. (2016). You Only Look Once: Unified, real-
+
+592                time object detection. 2016 IEEE Conference on Computer Vision and Pattern
+
+593                Recognition (CVPR), 779–788. https://doi.org/10.1109/CVPR.2016.91
+
+594      Rico-Guardiola, E. J., Layana-Castro, P. E., García-Garví, A., & Sánchez-Salmerón, A.-J. (2022).
+
+595                Caenorhabditis Elegans detection using YOLOv5 and Faster R-CNN Networks. In A. I.
+
+596                Pereira, A. Košir, F. P. Fernandes, M. F. Pacheco, J. P. Teixeira, & R. P. Lopes (Eds.),
+
+597                Optimization, Learning Algorithms and Applications (Vol. 1754, pp. 776–787). Springer
+
+598                International Publishing. https://doi.org/10.1007/978-3-031-23236-7_53
+
+599      Roboflow. (n.d.). Roboflow: Computer vision dataset management, preprocessing, and model
+
+600                deployment platform. https://roboflow.com
+
+601      Saikai, K. K., Bresilla, T., Kool, J., De Ruijter, N. C. A., Van Schaik, C., & Teklu, M. G. (2024).
+
+602                Counting nematodes made easy: Leveraging AI-powered automation for enhanced
+
+603                efficiency and precision. Frontiers in Plant Science, 15, 1349209.
+
+604                https://doi.org/10.3389/fpls.2024.1349209
+
+605      Sapkota, R., Flores-Calero, M., Qureshi, R., Badgujar, C., Nepal, U., Poulose, A., Zeno, P.,
+
+606                Vaddevolu, U. B. P., Khan, S., Shoman, M., Yan, H., & Karkee, M. (2025). YOLO
+
+607                advances to its genesis: A decadal and comprehensive review of the You Only Look Once
+
+608                (YOLO) series. Artificial Intelligence Review, 58(9), 274.
+
+609                https://doi.org/10.1007/s10462-025-11253-3
+
+610      Seinhorst, J. W. (1986). The development of individuals and populations of cyst nematodes on
+
+611                plants. In F. Lamberti & C. E. Taylor (Eds.), Cyst Nematodes (pp. 101–117). Springer US.
+
+612                https://doi.org/10.1007/978-1-4613-2251-1_5
+      bioRxiv preprint doi: https://doi.org/10.1101/2025.08.22.671778; this version posted August 27, 2025. The copyright holder for this preprint
+                (which was not certified by peer review) is the author/funder. All rights reserved. No reuse allowed without permission.
+
+
+
+
+613      Shankar, K., Wang, P., Xu, R., Mahgoub, A., & Chaterji, S. (2020). JANUS: Benchmarking
+
+614                commercial and open-source cloud and edge platforms for object and anomaly detection
+
+615                workloads (No. arXiv:2012.04880). arXiv. https://doi.org/10.48550/arXiv.2012.04880
+
+616      Stearns, S. C. (1976). Life-history tactics: A review of the ideas. The Quarterly Review of
+
+617                Biology, 51(1), 3–47. https://doi.org/10.1086/409052
+
+618      Stearns, S. C. (2000). Life history evolution: Successes, limitations, and prospects.
+
+619                Naturwissenschaften, 87(11), 476–486. https://doi.org/10.1007/s001140050763
+
+620      Tuli, S., Basumatary, N., & Buyya, R. (2019). EdgeLens: Deep learning based object detection in
+
+621                integrated IoT, Fog and cloud computing environments (No. arXiv:1906.11056). arXiv.
+
+622                https://doi.org/10.48550/arXiv.1906.11056
+
+623      Vieira, A. B., Valente, M., Montezuma, D., Albuquerque, T., Ribeiro, L., Oliveira, D., Monteiro,
+
+624                J., Gonçalves, S., Pinto, I. M., Cardoso, J. S., & Oliveira, A. L. (2025). CountPath:
+
+625                Automating fragment counting in digital pathology (No. arXiv:2503.10520). arXiv.
+
+626                https://doi.org/10.48550/arXiv.2503.10520
+
+627      Wählby, C., Kamentsky, L., Liu, Z. H., Riklin-Raviv, T., Conery, A. L., O’Rourke, E. J.,
+
+628                Sokolnicki, K. L., Visvikis, O., Ljosa, V., Irazoqui, J. E., Golland, P., Ruvkun, G.,
+
+629                Ausubel, F. M., & Carpenter, A. E. (2012). An image analysis toolbox for high-
+
+630                throughput C. elegans assays. Nature Methods, 9(7), 714–716.
+
+631                https://doi.org/10.1038/nmeth.1984
+
+632      Wählby, C., Riklin-Raviv, T., Ljosa, V., Conery, A. L., Golland, P., Ausubel, F. M., & Carpenter,
+
+633                A. E. (2010). Resolving clustered worms via probabilistic shape models. 2010 IEEE
+
+634                International Symposium on Biomedical Imaging: From Nano to Macro, 552–555.
+
+635                https://doi.org/10.1109/ISBI.2010.5490286
+      bioRxiv preprint doi: https://doi.org/10.1101/2025.08.22.671778; this version posted August 27, 2025. The copyright holder for this preprint
+                (which was not certified by peer review) is the author/funder. All rights reserved. No reuse allowed without permission.
+
+
+
+
+636      Waliullah, S., Bell, J., Jagdale, G., Stackhouse, T., Hajihassani, A., Brenneman, T., & Ali, Md. E.
+
+637                (2020). Rapid detection of pecan root-knot nematode, Meloidogyne partityla, in
+
+638                laboratory and field conditions using loop-mediated isothermal amplification. PLOS
+
+639                ONE, 15(6), e0228123. https://doi.org/10.1371/journal.pone.0228123
+
+640      White, A. G., Lees, B., Kao, H.-L., Cipriani, P. G., Munarriz, E., Paaby, A. B., Erickson, K.,
+
+641                Guzman, S., Rattanakorn, K., Sontag, E., Geiger, D., Gunsalus, K. C., & Piano, F. (2013).
+
+642                DevStaR: High-throughput quantification of C. elegans developmental stages. IEEE
+
+643                Transactions on Medical Imaging, 32(10), 1791–1803.
+
+644                https://doi.org/10.1109/TMI.2013.2265092
+
+645      Witthames, PR, Thorsen, A, Murua, H, Saborido-Rey, F, Greenwood, LN, Dominguez, R, Korta,
+
+646                M, & Kjesbu, OS. (2009). Advances in methods for determining fecundity: Application
+
+647                of the new methods to some marine fishes. Fishery Bulletin, 107(2), 148–164.
+
+648      Xu, J., Wang, A., Wang, Y., Li, J., Xu, R., Shi, H., Li, X., Liang, Y., Yang, J., & Gao, T.-M.
+
+649                (2023). AICellCounter: A machine learning-based automated cell counting tool requiring
+
+650                only one image for training. Neuroscience Bulletin, 39(1), 83–88.
+
+651                https://doi.org/10.1007/s12264-022-00895-w
+
+652      Yang, W., Zhang, X., Tian, Y., Wang, W., & Xue, J.-H. (2019). Deep learning for single image
+
+653                super-resolution: A brief review. IEEE Transactions on Multimedia, 21(12), 3106–3121.
+
+654                https://doi.org/10.1109/TMM.2019.2919431
+
+655      Yaseen, Z. M., Deo, R. C., Hilal, A., Abd, A. M., Bueno, L. C., Salcedo-Sanz, S., & Nehdi, M. L.
+
+656                (2018). Predicting compressive strength of lightweight foamed concrete using extreme
+
+657                learning machine model. Advances in Engineering Software, 115, 112–125.
+
+658                https://doi.org/10.1016/j.advengsoft.2017.09.004
+      bioRxiv preprint doi: https://doi.org/10.1101/2025.08.22.671778; this version posted August 27, 2025. The copyright holder for this preprint
+                (which was not certified by peer review) is the author/funder. All rights reserved. No reuse allowed without permission.
+
+
+
+
+659      Zhang, G., Mostad, J. D., & Andersen, E. C. (2021). Natural variation in fecundity is correlated
+
+660                with species-wide levels of divergence in Caenorhabditis elegans. G3
+
+661                Genes|Genomes|Genetics, 11(8), jkab168. https://doi.org/10.1093/g3journal/jkab168
+
+662      Zhao, Z.-Q., Zheng, P., Xu, S.-T., & Wu, X. (2019). Object detection with deep learning: A
+
+663                review. IEEE Transactions on Neural Networks and Learning Systems, 30(11), 3212–
+
+664                3232. https://doi.org/10.1109/TNNLS.2018.2876865
+
+665
+

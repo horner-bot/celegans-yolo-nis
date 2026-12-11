@@ -1,0 +1,163 @@
+DATASHEET
+
+NVIDIA RTX A4000
+Sleek Design. Powerful Performance.
+
+Amplified Performance for Professionals
+
+SPECIFICATIONS
+
+"'
+
+The NVIDIA RTX A4000 is the most powerful single-slot GPU for
+professionals, delivering real-time ray tracing, Al-accelerated compute, and
+high-performance graphics to your desktop. Built on the NVIDIA Ampere
+architecture, the RTXA4000 combines 48 second-generation RT Cores,
+192 third-generation Tensor Cores, and 6,144 CUDA® cores with 16GB of
+graphics memory with error-correction code (ECCi so you can innovate with
+uncompromised computing accuracy and reliability. The RTX A4000 also
+features a power-efficient, single-slot PCle form factor that fits into a wide
+range of workstation chassis, so you can do exceptional work without limits.
+NVIDIA RTX professional graphics cards are certified with a broad range of
+professional applications, tested by leading independent software vendors
+(ISVs) and workstation manufacturers, and backed by a global team of support
+specialists. Get the peace of mind needed to focus on what matters with the
+premier visual computing solution for mission-critical business.
+
+> Four DisplayPort 1.4a connectors
+
+> AV1 decode support
+> DisplayPort with audio
+
+> 3D stereo support with stereo
+connector
+> NVIDIA GPU Direct® for
+Video support
+
+• •• .
+
+4'8GB/s
+
+Error-correcting code IECC)
+
+Yes
+
+NVIDIAAmpere architecturebased
+CUDA Cores
+
+6,144
+
+NVIDIA third-generation
+Tensor Cores
+
+192
+
+NVIDIA second-generation
+RT Cores
+
+48
+
+Single-precision performance
+
+19,2 TFLOPS'
+
+RT Core performance
+
+37.4TFL0PS'
+
+Tensor performance
+
+153.4 TFL0PS'
+PCle4.0 xl6
+
+Thermal solution
+
+Active
+
+Form factor
+
+4.4" H x 9.5" L,
+single ,lot
+
+Display connectors
+
+4x DlsplayPart 1.4a
+
+Max simultaneous displays
+
+4x4096 X 2160@120 Hz,
+4x5120 x 2810@60Hz,
+2x7680x4320@60Hz
+
+Power connector
+
+Ix 6-pin PCla
+
+> NVIDIA RTX 10 support
+
+Encode/decode engines
+
+> HDCP 2.2 support
+
+1x encode, 1xdecode
+l+AV1 decode)
+
+VR ready
+
+Yes
+
+> NVIDIA Mosaic technology
+
+GraphicsAPls
+
+DirectX 12 Ultimate,
+Shader Modal 6.6,
+OpanGL 4.65, Vulkan 1.35
+
+ComputeAPls
+
+CUDA 11.6, DlrectComputa,
+OpanCL3.D
+
+► NVIDIA Quadro® Sync 11 1
+compatibility
+> NVIDIA RTX Experience"'
+> NVIDIA RTX D esktop Manager
+software
+
+2
+
+learn more about the NVIDIA RTXA4000, visit www.nvidia.com/rtx-a4000/
+I •
+
+256-blt
+
+Memory bandwidth
+
+Total baard power: 140 W
+
+Learn more
+
+I
+
+Memory interface
+
+Power consumption
+
+1 Cluadro Sync II card sold separately. I 2 Windows 10, Windows 11, and Linux. I 3 Peak rates ba5'!d on GPU Boost
+Clock. I 4 Effective teraFLOPS ITFLOPSI using the new spar.;ily1""ture. I 5 Product is based on a pubijshed Khronos
+specification and is expected to pass the Khronos conformance testing process when available. Current conformance
+status can be fo<lnd •t-.khn111os.oriifc,onfermance
+
+,,o
+
+16GBGDDR6
+
+System interface
+
+Features
+> PCI Express Gen 4
+
+GPU memory
+
+

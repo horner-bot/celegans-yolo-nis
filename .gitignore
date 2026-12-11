@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+runs/
+data/synthetic*/
+artifacts/
+*.engine
+*.onnx
+*.pt
+!tests/**
+.pytest_cache/
+docs/research/*.pdf
+docs/research/*.html
+artifacts_smoke.log

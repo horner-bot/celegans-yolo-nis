@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "celegans-yolo-nis"
+version = "0.1.0"
+description = "Real-time C. elegans embryo/worm YOLO11 detector for Nikon NIS-Elements JOBS/GA3 + standalone"
+requires-python = ">=3.10"
+dependencies = ["numpy", "opencv-python-headless", "pyyaml"]
+
+[project.optional-dependencies]
+train = ["ultralytics>=8.3", "torch", "torchvision", "onnx", "onnxslim"]
+ort = ["onnxruntime"]           # use onnxruntime-gpu on the A4000
+nd2 = ["nd2"]
+genicam = ["harvesters"]
+sahi = ["sahi"]
+dev = ["pytest"]
+
+[project.scripts]
+celegans-detect = "celegans_det.cli:run"
+celegans-serve = "celegans_det.server:main"
+celegans-bench = "celegans_det.bench:main"
+celegans-train = "celegans_det.train:main"
+celegans-export = "celegans_det.export:main"
+celegans-synth = "celegans_det.synth:main"
+celegans-labelme2yolo = "celegans_det.labelme2yolo:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

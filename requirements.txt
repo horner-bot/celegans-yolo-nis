@@ -1,0 +1,14 @@
+# Workstation (A4000) environment - separate conda/venv, NOT the NIS-Elements embedded Python
+ultralytics>=8.3
+torch            # install the CUDA build: pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
+torchvision
+onnx
+onnxslim
+onnxruntime-gpu  # onnxruntime on CPU-only machines
+tensorrt         # pip wheels from NVIDIA; must match CUDA/driver
+nd2
+opencv-python-headless
+pyyaml
+sahi
+pytest
+# optional: harvesters (GenICam), labelme, sam2 (annotation assist)
