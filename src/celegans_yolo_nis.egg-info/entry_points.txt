@@ -1,8 +1,0 @@
-[console_scripts]
-celegans-bench = celegans_det.bench:main
-celegans-detect = celegans_det.cli:run
-celegans-export = celegans_det.export:main
-celegans-labelme2yolo = celegans_det.labelme2yolo:main
-celegans-serve = celegans_det.server:main
-celegans-synth = celegans_det.synth:main
-celegans-train = celegans_det.train:main

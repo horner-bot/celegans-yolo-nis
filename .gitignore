@@ -12,3 +12,4 @@ artifacts/
 docs/research/*.pdf
 docs/research/*.html
 artifacts_smoke.log
+*.egg-info/
