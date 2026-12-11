@@ -8,13 +8,13 @@ or inside NIS-Elements yet.
 
 **Linux / macOS**
 ```bash
-git clone https://github.com/mieweb/celegans-yolo-nis.git
+git clone https://github.com/horner-bot/celegans-yolo-nis.git
 cd celegans-yolo-nis
 bash scripts/quickstart.sh
 ```
 **Windows (PowerShell)**
 ```powershell
-git clone https://github.com/mieweb/celegans-yolo-nis.git
+git clone https://github.com/horner-bot/celegans-yolo-nis.git
 cd celegans-yolo-nis
 powershell -ExecutionPolicy Bypass -File scripts\quickstart.ps1
 ```
