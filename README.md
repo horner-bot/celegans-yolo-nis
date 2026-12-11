@@ -4,6 +4,69 @@ Proof of concept for the BioNanomics imaging lab (Fort Wayne, IN). Status: **PoC
 tests pass. It has only been trained on synthetic data. Nothing here has been run on an RTX A4000, in TensorRT,
 or inside NIS-Elements yet.
 
+## QUICKSTART (clone to your first annotated frame)
+
+**Linux / macOS**
+```bash
+git clone https://github.com/mieweb/celegans-yolo-nis.git
+cd celegans-yolo-nis
+bash scripts/quickstart.sh
+```
+**Windows (PowerShell)**
+```powershell
+git clone https://github.com/mieweb/celegans-yolo-nis.git
+cd celegans-yolo-nis
+powershell -ExecutionPolicy Bypass -File scripts\quickstart.ps1
+```
+`quickstart.sh` / `quickstart.ps1` creates `.venv`, installs the package plus ONNX Runtime, OpenCV and `nd2`
+(no torch needed for inference), then runs `celegans-quickstart`. That one command:
+1. renders a synthetic 1024x1024 brightfield-like frame to `quickstart_out/synthetic_input.png`,
+2. runs the bundled `models/celegans_synthetic_yolo11n.onnx` (ONNX Runtime; CUDA if available, else CPU),
+3. writes `quickstart_out/synthetic_input_det.png` (annotated), `detections.csv` and `detections.json`.
+
+**Manual setup** (conda or venv, any OS):
+```bash
+# venv:   python -m venv .venv   then  .venv\Scripts\activate  (Windows)  or  source .venv/bin/activate  (Linux/macOS)
+# conda:  conda create -n celegans python=3.12 -y && conda activate celegans
+python -m pip install -e .
+python -m pip install onnxruntime          # CPU. GPU: pip install onnxruntime-gpu  (CUDA EP if usable, else CPU)
+python -m pip install opencv-python-headless nd2
+celegans-quickstart                        # same as the script above
+```
+For **training / TensorRT export** install the heavier stack: `pip install -r requirements.txt`, with the CUDA build
+of torch from https://download.pytorch.org/whl/cu124 on the GPU workstation (or the CPU build on a laptop).
+
+**Your own data** (after the quickstart):
+```bash
+celegans-quickstart --source path/to/image.tif          # or a folder of images, a video, or slide.nd2
+celegans-detect --weights models/celegans_synthetic_yolo11n.onnx --source slide.nd2 --out runs/mine --tile 1024
+celegans-detect --weights models/trained.onnx --source cam:0 --video --out runs/live
+```
+
+> **The bundled model is trained only on synthetic data** (5 epochs of YOLO11n on drawn frames). It shows that the
+> pipeline runs end to end. **Its detections on real slides are meaningless until it is trained on annotated real
+> data.** Training steps: annotate with LabelMe + SAM2 ([docs/ANNOTATION.md](docs/ANNOTATION.md)), convert with
+> `celegans-labelme2yolo`, prepare tiles with `python -m celegans_det.prepare`, train with
+> `celegans-train --data data/celegans_prep/dataset.yaml --model yolo11s.pt --device 0`, then
+> `celegans-export --weights best.pt --format onnx --imgsz 640` (see [docs/EXPORT.md](docs/EXPORT.md) and
+> [Training data plan](#training-data-plan)).
+
+### GPU path and fallback
+* **Supported default: ONNX Runtime.** It uses the CUDA execution provider if it is available and loads, and the
+  CPU provider otherwise. Verified here on CPU only.
+* The code falls back gracefully. If the CUDA provider is listed but fails to load (missing CUDA/cuDNN), it retries
+  with the next provider. The TensorRT execution provider is used only if you set `CELEGANS_ORT_PROVIDER=tensorrt`.
+  If you pass a `.engine` file and `tensorrt` is not installed, or you asked for `--device cpu`, the detector uses
+  a sibling `.onnx` (then `.pt`) if one exists, and otherwise raises a clear error.
+* **TensorRT on the RTX A4000 is not validated** (no GPU on the build machine). Treat TensorRT FP16/INT8 export
+  ([docs/EXPORT.md](docs/EXPORT.md)) as an optional optimisation to try after the ONNX path works.
+  ONNX Runtime's CUDA provider needs a CUDA 12.x / cuDNN 9 runtime matching the installed `onnxruntime-gpu` version.
+
+### License
+No LICENSE file is included: **the license for this repository is TBD by MIEweb.** Note that Ultralytics YOLO11
+code and weights, and models derived from them (including `models/celegans_synthetic_yolo11n.onnx`), are
+**AGPL-3.0** unless covered by an Ultralytics Enterprise license. Check this before distributing or deploying.
+
 ## Executive summary
 * **What it does.** A YOLO11 (Ultralytics) detector with three classes: `viable_embryo`, `nonviable_embryo`, `worm`.
   It works on brightfield and DIC frames.

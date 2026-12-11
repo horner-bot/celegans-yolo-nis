@@ -25,6 +25,7 @@ celegans-train = "celegans_det.train:main"
 celegans-export = "celegans_det.export:main"
 celegans-synth = "celegans_det.synth:main"
 celegans-labelme2yolo = "celegans_det.labelme2yolo:main"
+celegans-quickstart = "celegans_det.quickstart:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

@@ -1,15 +1,31 @@
+# environments
 .venv/
+venv/
+env/
+# python
 __pycache__/
 *.pyc
-runs/
-data/synthetic*/
-artifacts/
-*.engine
-*.onnx
-*.pt
-!tests/**
+*.egg-info/
 .pytest_cache/
+build/
+# generated data and outputs
+data/
+runs/
+artifacts/
+artifacts/runs/
+quickstart_out/
+*.log
+# large model binaries
+*.pt
+*.pth
+*.engine
+*.trt
+*.plan
+*.onnx
+!models/*.onnx
+# research copies of binaries
 docs/research/*.pdf
 docs/research/*.html
-artifacts_smoke.log
-*.egg-info/
+# OS
+.DS_Store
+Thumbs.db

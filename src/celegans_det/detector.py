@@ -29,13 +29,36 @@ class BaseBackend:
         raise NotImplementedError
 
 
+def select_ort_providers(requested: str | None = None) -> list[str]:
+    """Supported default: CUDA EP if available, else CPU. TensorRT EP only when explicitly requested
+    (CELEGANS_ORT_PROVIDER=tensorrt) and available; it falls back to CUDA/CPU otherwise."""
+    import os
+    import onnxruntime as ort
+    requested = (requested or os.environ.get("CELEGANS_ORT_PROVIDER", "auto")).lower()
+    avail = set(ort.get_available_providers())
+    chain = []
+    if requested == "tensorrt" and "TensorrtExecutionProvider" in avail:
+        chain.append("TensorrtExecutionProvider")
+    if requested != "cpu" and "CUDAExecutionProvider" in avail:
+        chain.append("CUDAExecutionProvider")
+    chain.append("CPUExecutionProvider")
+    return chain
+
+
 class OrtBackend(BaseBackend):
     def __init__(self, onnx_path: str, providers: list[str] | None = None, names=None):
         import onnxruntime as ort
-        avail = ort.get_available_providers()
-        providers = providers or [p for p in ("TensorrtExecutionProvider", "CUDAExecutionProvider",
-                                              "CPUExecutionProvider") if p in avail]
-        self.sess = ort.InferenceSession(str(onnx_path), providers=providers)
+        providers = providers or select_ort_providers()
+        while True:
+            try:
+                self.sess = ort.InferenceSession(str(onnx_path), providers=providers)
+                break
+            except Exception as e:  # e.g. CUDA EP listed but CUDA/cuDNN DLLs missing -> next provider
+                if len(providers) <= 1:
+                    raise
+                print(f"[celegans_det] ONNX Runtime provider {providers[0]} failed ({type(e).__name__}); "
+                      f"falling back to {providers[1]}")
+                providers = providers[1:]
         self.inp = self.sess.get_inputs()[0]
         shp = self.inp.shape
         self.fixed_size = shp[2] if isinstance(shp[2], int) else None
@@ -128,6 +151,20 @@ class Detector:
         weights = str(weights)
         if backend == "auto":
             backend = "ort" if weights.endswith(".onnx") else "ultralytics"
+        if weights.endswith(".engine"):
+            # TensorRT is optional and not validated; fall back to a sibling .onnx, then to a .pt
+            try:
+                import tensorrt  # noqa: F401
+                if device == "cpu":
+                    raise ImportError("TensorRT needs a GPU")
+            except ImportError as e:
+                from pathlib import Path as _P
+                alt = next((c for c in (_P(weights).with_suffix(".onnx"), _P(weights).with_suffix(".pt")) if c.exists()), None)
+                if alt is None:
+                    raise RuntimeError(f"TensorRT unavailable ({e}); export ONNX and pass the .onnx instead") from e
+                print(f"[celegans_det] TensorRT unavailable ({e}); using {alt.name} instead")
+                weights = str(alt)
+                backend = "ort" if weights.endswith(".onnx") else "ultralytics"
         self.backend_name = backend
         self.backend = OrtBackend(weights, names=names) if backend == "ort" else UltralyticsBackend(weights, device, half)
         self.names = self.backend.names
