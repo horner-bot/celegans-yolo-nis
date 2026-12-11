@@ -16,6 +16,8 @@ def train(data: str, model: str = "yolo11s.pt", hyp: str | None = None, **over):
     from ultralytics import YOLO
     cfg = yaml.safe_load(Path(hyp or DEFAULT_HYP).read_text()) if Path(hyp or DEFAULT_HYP).exists() else {}
     cfg.update({k: v for k, v in over.items() if v is not None})
+    if cfg.get("project"):  # Ultralytics nests relative projects under runs/detect/; make it absolute
+        cfg["project"] = str(Path(cfg["project"]).resolve())
     m = YOLO(model)
     return m.train(data=data, **cfg)
 

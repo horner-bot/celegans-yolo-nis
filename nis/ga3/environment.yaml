@@ -1,0 +1,16 @@
+# Conda env for the out-of-process GA3 node / detector server on the A4000 workstation.
+# Nikon recommends Python 3.12 for out-of-process nodes (same as NIS-Elements).
+name: nis-celegans
+channels: [conda-forge]
+dependencies:
+  - python=3.12
+  - pip
+  - pip:
+      - --extra-index-url https://download.pytorch.org/whl/cu124
+      - torch
+      - torchvision
+      - ultralytics>=8.3
+      - onnxruntime-gpu
+      - tensorrt
+      - nd2
+      - opencv-python-headless
