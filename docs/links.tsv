@@ -1,38 +1,74 @@
+https://github.com/CyCelsLab/nematode-Classification	
+https://doi.org/10.1038/s41540-025-00566-2	
+https://github.com/MouseLand/cellpose	
+https://www.biorxiv.org/content/10.1101/2025.04.28.651001v1	
+https://github.com/facebookresearch/sam2	SAM 2
+https://github.com/computational-cell-analytics/micro-sam	
+https://github.com/stardist/stardist	
+https://github.com/DevoLearn/devolearn	
+https://github.com/cao13jf/CShaper	
+https://github.com/cao13jf/CMap	
+https://www.nature.com/articles/s42003-025-09220-3	
+https://github.com/embryomotility	
+https://github.com/embryomotility/embryo-detection	
+https://www.nature.com/articles/s41598-026-70459-9	EmbryoMAE-Det
+https://zenodo.org/records/10211684	
+https://github.com/Arcadia-Science/2023-nematode-embryo-classifier	
+https://thestacks.org/publications/resource-nematode-classifier	
+https://doi.org/10.1371/journal.pbio.2005099	
+https://www.ens-lyon.fr/LBMC/NematodeCell/videos/	
+http://web.archive.org/web/20231212201836/https://www.ens-lyon.fr/LBMC/NematodeCell/videos/	
+https://phenobank.mpi-cbg.de/embdProjectDescription	
+https://doi.org/10.1038/nature03353	
+https://zenodo.org/records/7761843	
+https://doi.org/10.1016/j.cell.2024.04.012	
+https://zenodo.org/records/4970164	
+https://zenodo.org/records/3235681	
+https://doi.org/10.6084/m9.figshare.12839315	
+https://doi.org/10.6084/m9.figshare.29064530	
+https://bcc.ee.cityu.edu.hk/cmos/embsam	
+https://figshare.com/articles/dataset/Dataset_for_MMS/7781777	
+https://celltrackingchallenge.net/3d-datasets/	
+https://zenodo.org/records/4630933	
+https://doi.org/10.1016/j.celrep.2015.01.016	
+https://github.com/horner-bot/celegans-yolo-nis.git	
+https://github.com/Laboratory-Imaging/JOBS-examples/blob/main/NIS_v7.01/61-Python_in_JOBs/README.md	limjob
+https://github.com/Laboratory-Imaging/JOBS-examples/blob/main/NIS_v7.01/61-Python_in_JOBs/sharing-state-example.md	mystate
+https://github.com/Laboratory-Imaging/JOBS-examples/blob/main/NIS_v7.01/61-Python_in_JOBs/dedicated-module-example.md	robot_control
+https://www.nisoftware.net/NikonSaleApplication/Help/Docs-AR/eng_ar/task.system_section.html	Python Script
+https://www.nisoftware.net/NikonSaleApplication/Help/Docs-AR/eng_ar/node.ndprocessingconversions_section.html	limnode
+https://github.com/Laboratory-Imaging/JOBS-examples/blob/main/NIS_v7.01/51-GA3_in_JOBs/README.md	General Analysis 3
+https://github.com/Laboratory-Imaging/GA3-examples	GA3
+https://www.microscope.healthcare.nikon.com/products/software/nis-elements/nis-api	API
+https://www.nvidia.com/content/dam/en-zz/Solutions/products/workstations/nvidia-rtx-a4000-datasheet.pdf	153.4
+https://developer.nvidia.com/cuda/gpus	
+https://docs.ultralytics.com/integrations/tensorrt	
+https://docs.ultralytics.com/models/yolo11	
+https://github.com/wkentaro/labelme	labelme
+https://docs.ultralytics.com/guides/sahi-tiled-inference	
+https://github.com/obss/sahi	sahi
+https://github.com/Laboratory-Imaging/JOBS-examples/blob/main/NIS_v6.10/37-Scan_large_image/README.md	Scan Large Image
+https://pypi.org/project/nd2/	nd2
+https://github.com/tlambert03/nd2	nd2
 https://www.biorxiv.org/content/10.1101/2025.08.22.671778v1	From manual counting to YOLO
 https://www.biorxiv.org/content/10.1101/2025.08.22.671778v1.full.pdf	9,972
 https://api.biorxiv.org/details/biorxiv/10.1101/2025.08.22.671778	From manual counting to YOLO
 https://doi.org/10.1101/2025.08.22.671778	
 https://doi.org/10.1371/journal.pone.0354821	YOLO
 https://github.com/Coevolving-Lab/nematode-fecundity-computer-vision-counting	fecundity
-https://www.nature.com/articles/s41598-026-70459-9	EmbryoMAE-Det
 https://www.nature.com/articles/s41598-026-70459-9.pdf	EmbryoMAE-Det
 https://github.com/Laboratory-Imaging/JOBS-examples	JOBS
-https://github.com/Laboratory-Imaging/JOBS-examples/blob/main/NIS_v7.01/61-Python_in_JOBs/README.md	limjob
 https://github.com/Laboratory-Imaging/JOBS-examples/blob/main/NIS_v7.10/61-Python_in_JOBs/README.md	limjob
 https://raw.githubusercontent.com/Laboratory-Imaging/JOBS-examples/main/NIS_v7.01/61-Python_in_JOBs/README.md	transformPxToStage
-https://github.com/Laboratory-Imaging/JOBS-examples/blob/main/NIS_v7.01/61-Python_in_JOBs/sharing-state-example.md	mystate
-https://github.com/Laboratory-Imaging/JOBS-examples/blob/main/NIS_v7.01/61-Python_in_JOBs/dedicated-module-example.md	robot_control
 https://github.com/Laboratory-Imaging/JOBS-examples/blob/main/NIS_v6.10/61-JOBs-Python-3-HW_control/README.md	ProgressHtml
-https://github.com/Laboratory-Imaging/JOBS-examples/blob/main/NIS_v6.10/37-Scan_large_image/README.md	Scan Large Image
-https://github.com/Laboratory-Imaging/JOBS-examples/blob/main/NIS_v7.01/51-GA3_in_JOBs/README.md	General Analysis 3
-https://github.com/Laboratory-Imaging/GA3-examples	GA3
 https://github.com/Laboratory-Imaging/GA3-examples/blob/main/NIS_v6.20/52-Python_cellpose/README.md	cellpose
 https://github.com/Laboratory-Imaging/GA3-examples/blob/main/NIS_v6.20/53-Python_stardist/README.md	stardist
 https://github.com/Laboratory-Imaging/GA3-examples/blob/main/NIS_v7.01/50-Troubleshooting_pyenvs/README.md	Instan
 https://github.com/Laboratory-Imaging/GA3-examples/blob/main/NIS_v6.20/00-Fixing_Python_Issues/limnode.py	child_main
-https://www.nisoftware.net/NikonSaleApplication/Help/Docs-AR/eng_ar/task.system_section.html	Python Script
-https://www.nisoftware.net/NikonSaleApplication/Help/Docs-AR/eng_ar/node.ndprocessingconversions_section.html	limnode
 https://www.nisoftware.net/NikonSaleApplication/Help/Docs-AR/eng_ar/ga3.workflow.pythonintegration.html	limnode
-https://www.microscope.healthcare.nikon.com/products/software/nis-elements/nis-api	API
-https://pypi.org/project/nd2/	nd2
-https://github.com/tlambert03/nd2	nd2
-https://www.nvidia.com/content/dam/en-zz/Solutions/products/workstations/nvidia-rtx-a4000-datasheet.pdf	153.4
 https://docs.ultralytics.com/models/yolo11/	T4 TensorRT10
 https://docs.ultralytics.com/integrations/tensorrt/	TensorRT
 https://docs.ultralytics.com/modes/export/	int8
 https://docs.ultralytics.com/guides/sahi-tiled-inference/	SAHI
-https://github.com/obss/sahi	sahi
-https://github.com/wkentaro/labelme	labelme
-https://github.com/facebookresearch/sam2	SAM 2
 https://developer.nvidia.com/cuda-gpus	A4000
 https://github.com/Laboratory-Imaging/scheduler-api	Scheduler API
